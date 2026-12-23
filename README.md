@@ -16,6 +16,11 @@
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |
 | [CAN B 分速率排查程序](examples/fd_selftest_b/fd_selftest_b.ino) | 只测 CAN B，依次测试 25 / 125 / 250 / 500 kbps |
+| [CAN B 速率阈值扫描固件](firmware/T-2Can-Fd_fd_selftest_sweep_20261223_merged_0x0.bin) | 10k–500k 加密扫描 + 降序复扫 + 500k 时序变体，定位无端接失效阈值 50k–62.5k |
+| [CAN B 台架健康检查固件](firmware/T-2Can-Fd_fd_bench_health_20261223_merged_0x0.bin) | 无端接单板自检：DC 环回 + 25k/50k 各 100 帧 + 500k 对照，输出 HEALTHY/FAULT 判定 |
+| [CAN B 阈值扫描源码](examples/fd_selftest_sweep/fd_selftest_sweep.ino) | 阈值扫描固件源码 |
+| [CAN B 健康检查源码](examples/fd_bench_health/fd_bench_health.ino) | 健康检查固件源码 |
+| [CAN B 台架验证方案](docs/CANB_BENCH_VERIFICATION.md) | 无端接验证方法、HEALTHY 实测、结论与复现步骤 |
 | [VW 被动监听源码](examples/vw_golf_sniffer/vw_golf_sniffer.ino) | CAN1 `LISTEN_ONLY` + Wi‑Fi 手机网页 + 最近 300 帧 |
 | [VW OBD 探测源码](examples/vw_golf_obd_probe/vw_golf_obd_probe.ino) | 默认只监听；网页点击按钮后才临时进入 Normal |
 | [VW 使用说明与接线注意](docs/VW_PQ35.md) | Cross Golf 500 kbps 动力 CAN、OBD 网关限制与安全说明 |
@@ -24,7 +29,7 @@
 **本板结论：**
 
 - **CAN A（MCP2518FD）控制器链路正常**：40 MHz 时钟配置生效，64 字节 CAN FD 帧在 500 kbps 仲裁 / 2 Mbps 数据段下内部回环多轮 `PASS`。
-- **CAN B（ESP32-S3 TWAI）存在速率相关异常**：TX/RX 引脚直流环路 `200/200` 通过，25 kbps `NO_ACK` 自发自收 10/10 通过，但 **125 / 250 / 500 kbps 全部失败**（`rx=0`、RX 错误计数增长）。官方参考板在同样的 500 kbps 自检中应通过，因此本板结果不正常，疑似 CAN B 收发器、终端或隔离供电问题，尚未修复。
+- **CAN B（ESP32-S3 TWAI）硬件健康，高速失败根因是缺 120Ω 端接**：TX/RX 引脚直流环路 `200/200` 通过。本板已去除板载 120Ω 端接（RZ1）且单板悬空自检，无端接总线隐性恢复过慢（~12–20µs），故 ≤50 kbps 全过、62.5 kbps 临界、≥80 kbps 失败。`fd_bench_health` 在 25k/50k 各 100 帧零错误，判定 `HEALTHY`。**非器件损坏**；台架无端接可用速率 ≤50k，要测 500k 须给总线端接（端子 P1 的 2–3 脚插 120Ω）。详见 [CAN B 台架验证方案](docs/CANB_BENCH_VERIFICATION.md)。
 - CAN A 的内部回环不经过收发器和外部引脚，所以它只能证明控制器、SPI 和 FIFO，不能证明 CAN A 的物理层。
 - **VW 监听/OBD 探测固件已做台架验证**：上电默认 `LISTEN_ONLY`（`mode=3`）；网页加载正常；手动点击后切到 `NORMAL`（`mode=0`）并显示橙色“主动诊断中”，无总线应答时 9 次请求全部超时，随后**自动回到 `LISTEN_ONLY`**。目前尚未接车，因此 CAN1 的实车收帧/OBD 响应还未实测；CAN B 有异常，VW 固件完全不使用 CAN B。
 
@@ -99,7 +104,7 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 | 250 kbps | 6 / 4 | 0 | FAIL | txerrcnt=0, rxerrcnt=135, buserr 增长 |
 | 500 kbps | 6 / 4 | 0 | FAIL | txerrcnt=0, rxerrcnt=135, buserr 增长 |
 
-因此，如需联系 LILYGO 售后，可以把 `docs/TEST_RESULTS.md` 的结果提供给对方。该结果仅为当前这块板的实测，不代表所有 T-2Can-FD 板子。
+**根因已定位（见 `docs/TEST_RESULTS.md` 第 7 节与 [CAN B 台架验证方案](docs/CANB_BENCH_VERIFICATION.md)）：本板去除了板载 120Ω 端接，单板悬空自检无端接导致高速失败；`fd_bench_health` 证明硬件 `HEALTHY`，非器件损坏，无需 RMA。** 上述结果仅为当前这块板在"缺端接 + 单板悬空"条件下的实测，不代表所有 T-2Can-FD 板子。
 
 ## 3. VW Cross Golf（PQ35）被动监听固件
 
@@ -145,11 +150,15 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 
 ```text
 ├─ boards/                                  PlatformIO 板级定义
-├─ docs/TEST_RESULTS.md                     实测记录
+├─ docs/TEST_RESULTS.md                     实测记录（含 CAN B 根因定位）
+├─ docs/CANB_BENCH_VERIFICATION.md          CAN B 无端接台架验证方案
+├─ docs/logs/                               原始串口日志（.txt）
 ├─ examples/
 │  ├─ original_test_http/                   已修复的 FD 网页控制中心
 │  ├─ fd_selftest/                          纯软件回环自检
 │  ├─ fd_selftest_b/                        CAN B 单路分速率排查
+│  ├─ fd_selftest_sweep/                    CAN B 速率阈值扫描
+│  ├─ fd_bench_health/                      CAN B 台架健康检查
 │  ├─ vw_golf_sniffer/                      VW PQ35 被动监听 + 手机网页
 │  └─ vw_golf_obd_probe/                    被动监听 + 手动启用 OBD 诊断探测
 ├─ firmware/                                可直接烧录的合并镜像（地址 0x0）
@@ -158,6 +167,8 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 ├─ platformio.ini                           原项目配置（默认环境 original_test_http）
 ├─ pio_selftest.ini                         自检固件构建配置
 ├─ pio_selftest_b.ini                       CAN B 排查固件构建配置
+├─ pio_selftest_sweep.ini                   CAN B 阈值扫描构建配置
+├─ pio_bench_health.ini                     CAN B 健康检查构建配置
 ├─ pio_vw_sniffer.ini                       VW 被动监听固件构建配置
 ├─ pio_vw_obd_probe.ini                     VW OBD 探测固件构建配置
 └─ SHA256SUMS.txt                           固件校验和
@@ -172,6 +183,8 @@ python -m pip install platformio
 pio run -e original_test_http
 pio run -c pio_selftest.ini -e fd_selftest
 pio run -c pio_selftest_b.ini -e fd_selftest_b
+pio run -c pio_selftest_sweep.ini -e fd_selftest_sweep
+pio run -c pio_bench_health.ini -e fd_bench_health
 pio run -c pio_vw_sniffer.ini -e vw_golf_sniffer
 pio run -c pio_vw_obd_probe.ini -e vw_golf_obd_probe
 ```
@@ -181,7 +194,7 @@ pio run -c pio_vw_obd_probe.ini -e vw_golf_obd_probe
 三个配置中的 `ARDUINO_USB_CDC_ON_BOOT` 不同：
 
 - `original_test_http`：`0`，日志进入网页控制中心和外部 UART；
-- `fd_selftest`、`fd_selftest_b`、`vw_golf_sniffer`、`vw_golf_obd_probe`：`1`，日志走 USB CDC，直接用串口工具看。
+- `fd_selftest`、`fd_selftest_b`、`fd_selftest_sweep`、`fd_bench_health`、`vw_golf_sniffer`、`vw_golf_obd_probe`：`1`，日志走 USB CDC，直接用串口工具看。
 
 `pin_config.h` 已选择 `T_2Can_Fd`。如果改成旧版 `T_2Can`，本仓库的自检程序不适用。
 

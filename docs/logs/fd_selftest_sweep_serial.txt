@@ -1,0 +1,105 @@
+ESP-ROM:esp32s3-20210327
+Build:Mar 27 2021
+rst:0x15 (USB_UART_CHIP_RESET),boot:0x8 (SPI_FAST_FLASH_BOOT)
+Saved PC:0x42021efe
+SPIWP:0xee
+mode:DIO, clock div:1
+load:0x3fce3808,len:0x44c
+load:0x403c9700,len:0xbd8
+load:0x403cc700,len:0x2a80
+entry 0x403c98d0
+
+=== CAN B bitrate-threshold sweep (NO_ACK + self reception, CAN A untouched) ===
+TX pin=7 RX pin=6
+GPIO_TX_READBACK high=200/200 low=200/200
+GPIO_RECESSIVE   rx_high=200/200
+GPIO_DOMINANT    rx_low=200/200
+--- ascending sweep ---
+[rate 10k] installed brp=400 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=10000
+[rate 10k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 10k] stop=0 uninstall=0
+[rate 20k] installed brp=200 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=20000
+[rate 20k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 20k] stop=0 uninstall=0
+[rate 25k] installed brp=128 tseg1=16 tseg2=8 sjw=3 triple=0 actual_bps=25000
+[rate 25k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 25k] stop=0 uninstall=0
+[rate 25k-tq20] installed brp=160 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=25000
+[rate 25k-tq20] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 25k-tq20] stop=0 uninstall=0
+[rate 32k] installed brp=125 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=32000
+[rate 32k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 32k] stop=0 uninstall=0
+[rate 40k] installed brp=100 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=40000
+[rate 40k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 40k] stop=0 uninstall=0
+[rate 50k] installed brp=80 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=50000
+[rate 50k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 50k] stop=0 uninstall=0
+[rate 62.5k] installed brp=64 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=62500
+[rate 62.5k] queued=10 rejected=0 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=118 rxerrcnt=131 buserr=276 arblost=260 txq=0
+[rate 62.5k] stop=0 uninstall=0
+[rate 80k] installed brp=50 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=80000
+[rate 80k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=3081 arblost=3081 txq=6
+[rate 80k] stop=0 uninstall=0
+[rate 100k] installed brp=40 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=100000
+[rate 100k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=3851 arblost=3852 txq=6
+[rate 100k] stop=0 uninstall=0
+[rate 125k] installed brp=32 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=125000
+[rate 125k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=4814 arblost=4815 txq=6
+[rate 125k] stop=0 uninstall=0
+[rate 250k] installed brp=16 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=250000
+[rate 250k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=11303 arblost=11303 txq=6
+[rate 250k] stop=0 uninstall=0
+[rate 500k] installed brp=8 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=500000
+[rate 500k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=19998 arblost=19998 txq=6
+[rate 500k] stop=0 uninstall=0
+--- descending sweep (ordering control) ---
+[rate 500k] installed brp=8 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=500000
+[rate 500k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=19999 arblost=19999 txq=6
+[rate 500k] stop=0 uninstall=0
+[rate 250k] installed brp=16 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=250000
+[rate 250k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=11303 arblost=11303 txq=6
+[rate 250k] stop=0 uninstall=0
+[rate 125k] installed brp=32 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=125000
+[rate 125k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=4814 arblost=4815 txq=6
+[rate 125k] stop=0 uninstall=0
+[rate 100k] installed brp=40 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=100000
+[rate 100k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=3851 arblost=3852 txq=6
+[rate 100k] stop=0 uninstall=0
+[rate 80k] installed brp=50 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=80000
+[rate 80k] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=3081 arblost=3081 txq=6
+[rate 80k] stop=0 uninstall=0
+[rate 62.5k] installed brp=64 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=62500
+[rate 62.5k] queued=10 rejected=0 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=86 rxerrcnt=129 buserr=284 arblost=272 txq=0
+[rate 62.5k] stop=0 uninstall=0
+[rate 50k] installed brp=80 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=50000
+[rate 50k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 50k] stop=0 uninstall=0
+[rate 40k] installed brp=100 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=40000
+[rate 40k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 40k] stop=0 uninstall=0
+[rate 32k] installed brp=125 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=32000
+[rate 32k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 32k] stop=0 uninstall=0
+[rate 25k-tq20] installed brp=160 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=25000
+[rate 25k-tq20] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 25k-tq20] stop=0 uninstall=0
+[rate 25k] installed brp=128 tseg1=16 tseg2=8 sjw=3 triple=0 actual_bps=25000
+[rate 25k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 25k] stop=0 uninstall=0
+[rate 20k] installed brp=200 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=20000
+[rate 20k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 20k] stop=0 uninstall=0
+[rate 10k] installed brp=400 tseg1=15 tseg2=4 sjw=3 triple=0 actual_bps=10000
+[rate 10k] queued=10 rejected=0 rx_ok=10 rx_bad=0 rx_missed=0 | state=RUNNING txerrcnt=0 rxerrcnt=0 buserr=0 arblost=0 txq=0
+[rate 10k] stop=0 uninstall=0
+--- 500k timing variants ---
+[rate 500k-triple] installed brp=8 tseg1=15 tseg2=4 sjw=3 triple=1 actual_bps=500000
+[rate 500k-triple] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=19998 arblost=19998 txq=6
+[rate 500k-triple] stop=0 uninstall=0
+[rate 500k-lateSP] installed brp=10 tseg1=13 tseg2=2 sjw=2 triple=0 actual_bps=500000
+[rate 500k-lateSP] queued=6 rejected=4 rx_ok=0 rx_bad=0 rx_missed=10 | state=RUNNING txerrcnt=0 rxerrcnt=135 buserr=19998 arblost=19998 txq=6
+[rate 500k-lateSP] stop=0 uninstall=0
+=== threshold sweep complete ===
+port=COM3 bytes=7347
