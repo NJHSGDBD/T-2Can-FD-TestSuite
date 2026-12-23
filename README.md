@@ -12,7 +12,7 @@
 | [FDfix 网页测试固件](firmware/T-2Can-Fd_V1.0_original_test_http_FDfix_202612231100_merged_0x0.bin) | 修复官方 `original_test_http` 的 CAN A 误判和 40 MHz 时钟问题，带网页控制中心 |
 | [纯软件回环自检固件](firmware/T-2Can-Fd_fd_selftest_20261223_merged_0x0.bin) | 不需要外接 CAN 节点，执行 CAN A 内部 FD 回环和 CAN B TWAI `NO_ACK` 自发自收 |
 | [VW PQ35 被动监听固件](firmware/T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin) | CAN1（MCP2518FD）以 `LISTEN_ONLY`、经典 CAN 500 kbps 接收；手机网页显示报文 |
-| [VW PQ35 OBD 诊断探测固件](firmware/T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin) | 在被动监听基础上增加**手动启用**的 OBD-II Mode 01 只读探测；默认仍为 `LISTEN_ONLY` |
+| [VW PQ35 OBD 诊断探测固件（信道13）](firmware/T-2Can-Fd_vw_pq35_obd_probe_ch13_20261223_merged_0x0.bin) | 被动监听 + **手动启用**的 OBD-II Mode 01 只读探测；热点改到干净的信道 13，默认 `LISTEN_ONLY` |
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |
 | [CAN B 分速率排查程序](examples/fd_selftest_b/fd_selftest_b.ino) | 只测 CAN B，依次测试 25 / 125 / 250 / 500 kbps |
@@ -123,8 +123,10 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 ## 4. VW Cross Golf OBD-II 诊断探测固件
 
 文件：
-[T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin](firmware/T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin)，
+[T-2Can-Fd_vw_pq35_obd_probe_ch13_20261223_merged_0x0.bin](firmware/T-2Can-Fd_vw_pq35_obd_probe_ch13_20261223_merged_0x0.bin)，
 源码：[examples/vw_golf_obd_probe/vw_golf_obd_probe.ino](examples/vw_golf_obd_probe/vw_golf_obd_probe.ino)。
+
+> **Wi‑Fi 信道说明**：热点 `AP_CHANNEL` 由 1 改为 **13**。实测办公环境 2.4 GHz 信道 1 被多个强网络占满（占用率 ~57%），手机/电脑反复连不上；信道 13 干净，改后连接成功率明显改善。原信道 1 版镜像 `T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin` 仍保留在 `firmware/` 供回滚。首次连接获取 IP 可能偏慢（ESP32 软 AP 常见现象），拿到 IP 后即稳定，重连通常更快；多台设备建议全部 DHCP 自动获取（最多 3 台）。
 
 它在被动监听固件的基础上增加一个**显式选择启用**的诊断探测：
 

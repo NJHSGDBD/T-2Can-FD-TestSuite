@@ -26,7 +26,7 @@
 #endif
 
 static const char *AP_PASSWORD = "12345678";
-static const uint8_t AP_CHANNEL = 1;
+static const uint8_t AP_CHANNEL = 13; // ch1 saturated in office 2.4GHz; ch13 clean -> reliable association
 static const uint8_t AP_MAX_CLIENTS = 3;
 static const uint16_t RING_CAPACITY = 300;
 static const uint16_t RX_BUDGET_PER_LOOP = 64;
