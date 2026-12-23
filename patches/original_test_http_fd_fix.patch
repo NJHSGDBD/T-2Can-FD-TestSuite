@@ -1,0 +1,42 @@
+diff --git a/examples/original_test_http/original_test_http.ino b/examples/original_test_http/original_test_http.ino
+index 926e1ab..4b490a4 100644
+--- a/examples/original_test_http/original_test_http.ino
++++ b/examples/original_test_http/original_test_http.ino
+@@ -61,8 +61,8 @@
+ #define CAN_B_PROTOCOL_NAME "CAN V2.0B"
+ #define CAN_B_SPEED_DESC "500kbps"
+ 
+-#define SOFTWARE_NAME "Original_Test_Http"
+-#define SOFTWARE_LASTEDITTIME "202611271500"
++#define SOFTWARE_NAME "Original_Test_Http_FDfix"
++#define SOFTWARE_LASTEDITTIME "202612231100"
+ #define BOARD_VERSION "V1.0"
+ 
+ enum class CanMode
+@@ -330,19 +330,22 @@ void Can_A_Drive_Initialization()
+     Can_A.setMode(CAN_CLASSIC_MODE);
+     SPI.begin(MCP2518_SCLK, MCP2518_MISO, MCP2518_MOSI, MCP2518_CS);
+ 
+-    uint8_t begin_result = Can_A.begin(CAN20_500KBPS);
++    // T-2Can-FD V1.0 has a 40 MHz crystal. Longan_CANFD defaults to 20 MHz,
++    // which would make the configured bitrate twice as fast as requested.
++    uint8_t begin_result = Can_A.begin(CAN20_500KBPS, MCP2518FD_40MHz);
+     Can_A.__flgFDF = 0; // Force Classic CAN 2.0B frames
+ 
+     uint32_t control = MCP2518_Read_Register(cREGADDR_CiCON);
+     uint32_t nominal_timing = MCP2518_Read_Register(cREGADDR_CiNBTCFG);
+     uint32_t device_id = MCP2518_Read_Register(cREGADDR_DEVID);
+-    bool device_id_ok = device_id != 0 && device_id != 0xFFFFFFFFUL;
+-    bool chip_ok = device_id_ok && control != 0 && control != 0xFFFFFFFFUL &&
++    // DEVID is 0 on genuine MCP251xFD chips; it is informational only.
++    // Check the mutable control/timing registers and the acknowledged mode.
++    bool chip_ok = control != 0 && control != 0xFFFFFFFFUL &&
+                    nominal_timing != 0 && nominal_timing != 0xFFFFFFFFUL;
+     uint8_t actual_mode = (control >> 21) & 0x07;
+     g_can_a_init_ok = (begin_result == CAN_OK) && chip_ok && (actual_mode == CAN_CLASSIC_MODE);
+ 
+-    AppLogPrintf("[CAN A][MCP2518FD] Init %s (CiCON=0x%08lX, DEVID=0x%08lX, OPMOD=%u, protocol=%s, speed=%s)\n",
++    AppLogPrintf("[CAN A][MCP2518FD] Init %s (CiCON=0x%08lX, DEVID=0x%08lX [info], OPMOD=%u, protocol=%s, speed=%s, clock=40MHz)\n",
+                  g_can_a_init_ok ? "OK" : "FAIL", (unsigned long)control,
+                  (unsigned long)device_id, (unsigned int)actual_mode,
+                  CAN_A_PROTOCOL_NAME, CAN_A_SPEED_DESC);
