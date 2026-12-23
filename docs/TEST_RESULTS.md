@@ -107,3 +107,59 @@ GPIO_DOMINANT    rx_low=200/200
 - LILYGO 对 TWAI 自检方法的确认：<https://github.com/Xinyuan-LilyGO/T-2Can/issues/13#issuecomment-5392301433>
 - MCP2518FD 自环回模式不要求 ACK，RXCAN 不接收总线报文（MCP2517FD datasheet 2.6.3 LOOPBACK MODE；MCP2518FD 寄存器手册相同模式编码）
 - Linux `mcp251xfd` 驱动补丁说明所有 mcp251xfd 兼容芯片 DEVID 读数为 0：<https://lore.kernel.org/all/20220627092859.809042-1-mkl@pengutronix.de/>
+
+## 4. 2011 VW Cross Golf（PQ35）被动监听固件——台架验证
+
+目标：2011 款 Cross Golf，动力 CAN 500 kbps 经典 CAN。板卡仍为上面的 T-2Can-FD V1.0。
+
+固件：`firmware/T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin`。
+
+- 写入：`esptool --chip esp32s3 write-flash --erase-all 0x0 ...`，Hash of data verified
+- 上电默认：`canReady=true, mode=3, total=0, uniqueStd=0, diagActive=false`
+- 仅初始化 CAN1（MCP2518FD，40 MHz，Classic CAN 500 kbps，LISTEN_ONLY）；CAN2 不初始化
+- 启动日志：
+
+```text
+=== T-2Can-FD V1.0 : VW PQ35 CAN sniffer + opt-in OBD probe ===
+CAN1: MCP2518FD | Classic CAN 2.0B | 500 kbps | boot: LISTEN ONLY
+OBD probe: OFF until explicitly started; Mode 01 read-only only; auto-stop 30s
+CAN2: NOT initialized
+[WiFi] AP started | SSID=T2CAN-580C | password=12345678 | URL=http://192.168.4.1/
+[CAN1] MCP2518FD init OK | rc=0 mode=3 expected=3 clock=40MHz classic=500k
+[CAN1] CiCON=0x03700760 CiNBTCFG=0x003E0F0F (listen-only: no ACK, no TX)
+```
+
+- 手机连接 `T2CAN-580C` 后页面正常显示 `VW PQ35 CAN Monitor` / `LISTEN_ONLY · 正常`、收帧 0、历史缓存 0/300
+- 当时未接 CAN 总线，也没有任何外接节点，所以 0 帧是预期结果；**尚未进行车上收帧验证**
+- 固件源码没有 `sendMsgBuf` / `twai_transmit` 调用
+
+## 5. OBD-II 诊断探测固件——台架验证
+
+固件：`firmware/T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin`，仍不接车。
+
+- 默认状态（点击按钮前）：
+
+```json
+{"canReady":true,"mode":3,"diagActive":false,"diagRequests":0,"diagResponses":0,"diagTimeouts":0,"diagNrc":0,"diagResult":"尚未启动诊断（上电默认只监听）"}
+```
+
+- 通过 ADB 在手机网页实际点击“开始 OBD 诊断探测”后约 0.6 s：
+
+```json
+{"canReady":true,"mode":0,"diagActive":true,"diagRequests":2,"diagResponses":0,"diagTimeouts":1,"diagLastTx":"0x7E0#02 01 00 00 00 00 00 00","diagResult":"主动诊断中：正在探测 0x7DF PID 00"}
+```
+
+  手机截图确认页顶出现橙色横幅 **“主动诊断中 · 正在发送 OBD 只读请求”**，顶部标签/控制器状态变为橙色的主动诊断状态，按钮变为“停止诊断 · 回到只监听”。
+
+- 约 6 s 后（没有 CAN 总线/ECU，全部超时）：
+
+```json
+{"canReady":true,"mode":3,"diagActive":false,"diagRequests":9,"diagResponses":0,"diagTimeouts":9,"diagNrc":0,"diagRequestId":2023,"diagResult":"0x7DF 和 0x7E0..0x7E7 均无 OBD 响应，已自动回到只监听"}
+```
+
+  即发送了 1 次 `0x7DF` + 8 次 `0x7E0..0x7E7`，全部超时后重置控制器并回到 `LISTEN_ONLY`（mode=3）。页面恢复绿色只监听状态。
+
+- 这验证了手动启用、橙色主动状态、Mode 01 只读请求发送、超时处理、自动回只监听。**没有在车上得到过实际 OBD‑II 正响应**，正响应解析、具体 ECU 是否回应、OBD 网关路由均未验证。
+- 此模式仅限停车状态。当前版本未实现 UDS / VW TP2.0 / ISO-TP 多帧，也没有任何写请求或车辆控制代码。
+
+详细说明与应用范围见 [VW_PQ35.md](VW_PQ35.md)。

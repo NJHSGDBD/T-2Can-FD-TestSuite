@@ -1,6 +1,6 @@
 # T-2Can-FD Test Suite
 
-针对 **LILYGO T-2Can-FD V1.0**（ESP32-S3-WROOM-1U，16 MB Flash + 8 MB OPI PSRAM）的测试固件整理仓库。
+针对 **LILYGO T-2Can-FD V1.0**（ESP32-S3-WROOM-1U，16 MB Flash + 8 MB OPI PSRAM）的测试固件整理仓库，并包含面向 **2011 VW Cross Golf（PQ35）** 的 CAN1 被动监听/可选 OBD-II 诊断探测固件。
 
 基于官方仓库 [Xinyuan-LilyGO/T-2Can](https://github.com/Xinyuan-LilyGO/T-2Can) 的提交
 `b0ded818efa67fb55cdfb7ff12df5d52d895ebce`（2026-11-27）修改。上游代码采用 MIT 许可证，见 [LICENSE](LICENSE)。
@@ -11,9 +11,14 @@
 |---|---|
 | [FDfix 网页测试固件](firmware/T-2Can-Fd_V1.0_original_test_http_FDfix_202612231100_merged_0x0.bin) | 修复官方 `original_test_http` 的 CAN A 误判和 40 MHz 时钟问题，带网页控制中心 |
 | [纯软件回环自检固件](firmware/T-2Can-Fd_fd_selftest_20261223_merged_0x0.bin) | 不需要外接 CAN 节点，执行 CAN A 内部 FD 回环和 CAN B TWAI `NO_ACK` 自发自收 |
+| [VW PQ35 被动监听固件](firmware/T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin) | CAN1（MCP2518FD）以 `LISTEN_ONLY`、经典 CAN 500 kbps 接收；手机网页显示报文 |
+| [VW PQ35 OBD 诊断探测固件](firmware/T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin) | 在被动监听基础上增加**手动启用**的 OBD-II Mode 01 只读探测；默认仍为 `LISTEN_ONLY` |
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |
 | [CAN B 分速率排查程序](examples/fd_selftest_b/fd_selftest_b.ino) | 只测 CAN B，依次测试 25 / 125 / 250 / 500 kbps |
+| [VW 被动监听源码](examples/vw_golf_sniffer/vw_golf_sniffer.ino) | CAN1 `LISTEN_ONLY` + Wi‑Fi 手机网页 + 最近 300 帧 |
+| [VW OBD 探测源码](examples/vw_golf_obd_probe/vw_golf_obd_probe.ino) | 默认只监听；网页点击按钮后才临时进入 Normal |
+| [VW 使用说明与接线注意](docs/VW_PQ35.md) | Cross Golf 500 kbps 动力 CAN、OBD 网关限制与安全说明 |
 | [详细实测结果](docs/TEST_RESULTS.md) | 本板日志、截图确认内容与未解决项 |
 
 **本板结论：**
@@ -21,6 +26,7 @@
 - **CAN A（MCP2518FD）控制器链路正常**：40 MHz 时钟配置生效，64 字节 CAN FD 帧在 500 kbps 仲裁 / 2 Mbps 数据段下内部回环多轮 `PASS`。
 - **CAN B（ESP32-S3 TWAI）存在速率相关异常**：TX/RX 引脚直流环路 `200/200` 通过，25 kbps `NO_ACK` 自发自收 10/10 通过，但 **125 / 250 / 500 kbps 全部失败**（`rx=0`、RX 错误计数增长）。官方参考板在同样的 500 kbps 自检中应通过，因此本板结果不正常，疑似 CAN B 收发器、终端或隔离供电问题，尚未修复。
 - CAN A 的内部回环不经过收发器和外部引脚，所以它只能证明控制器、SPI 和 FIFO，不能证明 CAN A 的物理层。
+- **VW 监听/OBD 探测固件已做台架验证**：上电默认 `LISTEN_ONLY`（`mode=3`）；网页加载正常；手动点击后切到 `NORMAL`（`mode=0`）并显示橙色“主动诊断中”，无总线应答时 9 次请求全部超时，随后**自动回到 `LISTEN_ONLY`**。目前尚未接车，因此 CAN1 的实车收帧/OBD 响应还未实测；CAN B 有异常，VW 固件完全不使用 CAN B。
 
 ## 1. FDfix 网页控制中心固件
 
@@ -95,6 +101,46 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 
 因此，如需联系 LILYGO 售后，可以把 `docs/TEST_RESULTS.md` 的结果提供给对方。该结果仅为当前这块板的实测，不代表所有 T-2Can-FD 板子。
 
+## 3. VW Cross Golf（PQ35）被动监听固件
+
+文件：
+[T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin](firmware/T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin)，
+源码：[examples/vw_golf_sniffer/vw_golf_sniffer.ino](examples/vw_golf_sniffer/vw_golf_sniffer.ino)。
+
+- **只用 CAN1 / CAN A（MCP2518FD）**：Classic CAN 2.0B、500 kbps、40 MHz 晶振。
+- 控制器工作在 `CAN_LISTEN_ONLY_MODE`（回读 `mode=3`）；不会发 ACK、不会主动发帧、不会发错误帧。CAN2 不初始化。
+- 接受所有标准 11 位/扩展 29 位经典 CAN 帧，不做 ID 过滤；页面显示最近 300 帧的 `ID / DLC / DATA`，带时间戳，并支持暂停刷新、清空、保存当前列表 CSV。
+- 热点：`T2CAN-<MAC后4位>`（本板 `T2CAN-580C`），密码 `12345678`，页面：<http://192.168.4.1/>。USB 串口 115200 也有启动日志。
+- 接车目标：2011 Cross Golf 是 PQ35 平台，动力 CAN 通常为 **500 kbps 经典 CAN**。OBD 的 6/14 脚先到网关，可能看不到完整动力 CAN 广播；若一直 0 帧，需要考虑在 J533 网关连接器/动力 CAN 分支处取线。接前确认板载 120Ω 终端是否要断开（车辆总线本身已有两端终端）。
+
+详细的主机/车辆侧说明、读数方法和安全注意见 [docs/VW_PQ35.md](docs/VW_PQ35.md)。
+
+## 4. VW Cross Golf OBD-II 诊断探测固件
+
+文件：
+[T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin](firmware/T-2Can-Fd_vw_pq35_obd_probe_20261223_merged_0x0.bin)，
+源码：[examples/vw_golf_obd_probe/vw_golf_obd_probe.ino](examples/vw_golf_obd_probe/vw_golf_obd_probe.ino)。
+
+它在被动监听固件的基础上增加一个**显式选择启用**的诊断探测：
+
+1. 上电默认仍是 `LISTEN_ONLY`，不会自动发送任何帧。
+2. 手机网页点击 **“开始 OBD 诊断探测”** 后，才把 CAN1 临时切到 `NORMAL`；同时页面顶部显示醒目的橙色横幅 **“主动诊断中 · 正在发送 OBD 只读请求”**。
+3. 仅发送标准 OBD-II **Mode 01（当前数据）只读请求**，不写数据、不清故障码、不做编码/安全访问：
+   - 先向功能地址 `0x7DF` 发 `02 01 00 00 00 00 00 00`（PID 00，支持位图），监听 `0x7E8`–`0x7EF`；
+   - 无响应时依次试 `0x7E0`–`0x7E7`（每次等 320 ms）；
+   - 有 ECU 响应后，针对响应方轮询 PID 0C（转速）、0D（车速）、05（冷却液）、11（节气门），并解析显示。
+4. 自动停止：30 秒、120 次请求，或初次寻址全部无响应（约 3 秒）后，重置控制器并**自动恢复 `LISTEN_ONLY`**。每次重启也都从 `LISTEN_ONLY` 开始。
+5. 当前版本只处理 **ISO-TP 单帧**响应（以上 Mode 01 PID 的响应都是单帧）；若收到多帧首帧，只显示提示、不发送流控帧。
+
+本板台架（未接 CAN 总线、无 ECU）实测：
+
+- 初始：`mode=3, diagActive=false`
+- 点击后：`mode=0, diagActive=true`，橙色横幅显示；观察到 `0x7E0#02 01 00 00 00 00 00 00` 发出
+- 约 6 秒后：`mode=3, diagActive=false`，`diagRequests=9, diagResponses=0, diagTimeouts=9, diagNrc=0`，自动回只监听
+- **还没有在车上收到过真实 OBD 响应**，所以 OBD 正响应解析和实车兼容性尚未验证
+
+诊断轮询是有源操作（会发请求且会 ACK），只能在**停车、拉手刹**时使用；不要把它接到未知网络。固件不含任何车辆控制代码。
+
 ## 目录
 
 ```text
@@ -103,13 +149,17 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 ├─ examples/
 │  ├─ original_test_http/                   已修复的 FD 网页控制中心
 │  ├─ fd_selftest/                          纯软件回环自检
-│  └─ fd_selftest_b/                        CAN B 单路分速率排查
+│  ├─ fd_selftest_b/                        CAN B 单路分速率排查
+│  ├─ vw_golf_sniffer/                      VW PQ35 被动监听 + 手机网页
+│  └─ vw_golf_obd_probe/                    被动监听 + 手动启用 OBD 诊断探测
 ├─ firmware/                                可直接烧录的合并镜像（地址 0x0）
 ├─ libraries/                               构建所需的上游库
 ├─ patches/original_test_http_fd_fix.patch  网页测试固件修复补丁
 ├─ platformio.ini                           原项目配置（默认环境 original_test_http）
 ├─ pio_selftest.ini                         自检固件构建配置
 ├─ pio_selftest_b.ini                       CAN B 排查固件构建配置
+├─ pio_vw_sniffer.ini                       VW 被动监听固件构建配置
+├─ pio_vw_obd_probe.ini                     VW OBD 探测固件构建配置
 └─ SHA256SUMS.txt                           固件校验和
 ```
 
@@ -122,6 +172,8 @@ python -m pip install platformio
 pio run -e original_test_http
 pio run -c pio_selftest.ini -e fd_selftest
 pio run -c pio_selftest_b.ini -e fd_selftest_b
+pio run -c pio_vw_sniffer.ini -e vw_golf_sniffer
+pio run -c pio_vw_obd_probe.ini -e vw_golf_obd_probe
 ```
 
 输出分别在 `.pio/build/<env>/firmware.bin`。Windows 下如果工程路径很长，编译工具链可能报 `CreateProcess: No such file or directory`，把仓库放到较短的路径（如 `C:\t2can`）即可。
@@ -129,7 +181,7 @@ pio run -c pio_selftest_b.ini -e fd_selftest_b
 三个配置中的 `ARDUINO_USB_CDC_ON_BOOT` 不同：
 
 - `original_test_http`：`0`，日志进入网页控制中心和外部 UART；
-- `fd_selftest`、`fd_selftest_b`：`1`，日志走 USB CDC，直接用串口工具看。
+- `fd_selftest`、`fd_selftest_b`、`vw_golf_sniffer`、`vw_golf_obd_probe`：`1`，日志走 USB CDC，直接用串口工具看。
 
 `pin_config.h` 已选择 `T_2Can_Fd`。如果改成旧版 `T_2Can`，本仓库的自检程序不适用。
 
@@ -144,6 +196,8 @@ python -m esptool --chip esp32s3 --port COM3 --baud 921600 write-flash 0x0 firmw
 `COM3` 按实际端口替换。若还保留着最初的整片备份，可随时用 `write-flash 0x0 backup.bin` 还原整个 16 MB Flash。
 
 测试用板在首次修改前已做整片 Flash 备份；本仓库也保留了官方网页测试原版作为软件回滚固件。
+
+从别的固件（特别是第三方整片镜像）切换到本仓库的 VW 固件时，建议先擦除（`write-flash --erase-all 0x0 ...`）；本仓库的 VW 固件镜像前缀带空白 NVS。VW 固件源码没有把第三方 Tesla 固件代码或镜像收进本仓库。
 
 ## 上游出处与许可
 
