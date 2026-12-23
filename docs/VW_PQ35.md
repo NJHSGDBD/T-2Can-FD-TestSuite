@@ -19,7 +19,7 @@ PQ35 的总线分工：
 `examples/vw_golf_sniffer/vw_golf_sniffer.ino`（构建配置 `pio_vw_sniffer.ini`）：
 
 1. CAN1 以 `CAN_LISTEN_ONLY_MODE` 初始化：经典 CAN 2.0B、500 kbps、40 MHz 晶振；
-2. 没有任何 CAN 发送调用，**不 ACK、不发 ACK、不回错误帧**；
+2. 没有任何 CAN 发送调用，**不发送 ACK、不主动发帧、不回错误帧**；
 3. 启动 Wi‑Fi AP：`T2CAN-<板子 MAC 后 4 位>`，密码 `12345678`，页面 <http://192.168.4.1/>；
 4. 页面显示最近 300 帧的 `ID / DLC / DATA`、时间戳、收帧总数、不同标准 ID 数；支持暂停刷新、清空计数、下载当前列表 CSV；
 5. USB-C CDC 串口同样可用，115200 8N1，只输出启动日志。
