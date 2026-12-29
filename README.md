@@ -13,6 +13,8 @@
 | [纯软件回环自检固件](firmware/T-2Can-Fd_fd_selftest_20261223_merged_0x0.bin) | 不需要外接 CAN 节点，执行 CAN A 内部 FD 回环和 CAN B TWAI `NO_ACK` 自发自收 |
 | [VW PQ35 被动监听固件](firmware/T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin) | CAN1（MCP2518FD）以 `LISTEN_ONLY`、经典 CAN 500 kbps 接收；手机网页显示报文 |
 | [VW PQ35 OBD 诊断探测固件（信道13）](firmware/T-2Can-Fd_vw_pq35_obd_probe_ch13_20261223_merged_0x0.bin) | 被动监听 + **手动启用**的 OBD-II Mode 01 只读探测；热点改到干净的信道 13，默认 `LISTEN_ONLY` |
+| [舒适 CAN 全量抓帧固件](firmware/T-2Can-Fd_vw_comfort_capture_20261229_merged_0x0.bin) | CAN1/A 100 kbps `LISTEN_ONLY`；PSRAM 带时间戳全量环形抓帧 + 开始/停止/标记；手机网页下载 CSV（先抓后解） |
+| [舒适 CAN 抓帧源码](examples/vw_comfort_capture/vw_comfort_capture.ino) | 抓帧固件源码；`pio_comfort_capture.ini` 构建 |
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |
 | [CAN B 分速率排查程序](examples/fd_selftest_b/fd_selftest_b.ino) | 只测 CAN B，依次测试 25 / 125 / 250 / 500 kbps |
