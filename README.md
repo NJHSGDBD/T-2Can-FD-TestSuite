@@ -18,6 +18,10 @@
 | [本车 DBC（2011 Cross Golf PQ35）](dbc/vw_cross_golf_pq35_2011.dbc) | opendbc `vw_pq.dbc` + 新增 `0x531 Blink_Status`（bit8 左转向 / bit9 右转向 / bit12 闪亮相位） |
 | [动力 CAN 抓包分析 2027-01-02](docs/POWERTRAIN_CAPTURE_20270102.md) | 66,706 帧 / 67 个 ID / 80 s；0x531 转向灯位定义、时序与全量 ID 统计表 |
 | [抓包自然语言版时间线](docs/POWERTRAIN_CAPTURE_20270102_STORY.md) | 把 80 秒抓包写成时间线：钥匙 ON → 左/右转向灯 → 踩刹车 → 起动 → 怠速 |
+| [仪表盘+全量抓包固件 vw_golf_dash](firmware/T-2Can-Fd_vw_golf_dash_20270102_merged_0x0.bin) | CAN A 500k 监听；BLE 20Hz 仪表（转向灯用 0x531）；WiFi STA 连手机热点 + UDP 发现 + TCP 全量帧流；PSRAM ring |
+| [仪表盘+全量抓包源码](examples/vw_golf_dash/vw_golf_dash.ino) | 固件源码；`pio_vw_dash.ini` 构建 |
+| [全量记录链路说明](docs/DASH_CAPTURE.md) | vw_golf_dash 协议、App 设置页记录、文件格式、导出与验证 |
+| [vcan→CSV 工具](tools/vcan_to_csv.py) | 把 App 录的 .vcan 转成和 /capture.csv 同列的 CSV |
 | [舒适 CAN 抓帧源码](examples/vw_comfort_capture/vw_comfort_capture.ino) | 抓帧固件源码；`pio_comfort_capture.ini` 构建 |
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |
