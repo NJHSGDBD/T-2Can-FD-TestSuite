@@ -11,7 +11,7 @@
 | `android-app/DashboardProbe/.../record/` | App 的记录链路（UDP 发现 / TCP 帧流 / 文件写入 / 前台服务）|
 | `android-app/DashboardProbe/.../ui/SettingsScreen.kt` | 设置页（开始/停止全量记录）|
 
-固件 SHA256：`1d5c24f39764d46841bf81511e00c3c382e2c84bf299fcc2ebafe1dcd6d104aa`
+固件 SHA256：`3328065e83430a0f2b048008401c3874b5adfd50cf79846f307e06022565d2b4`
 
 ## 链路
 
@@ -100,3 +100,6 @@ ESP32-S3 只支持 **2.4 GHz** —— 小米热点设置里频段要选 2.4 GHz/
 刹车踏板（0x1AC bit46）、刹车灯开关（0x1A0 bit11）、充电指示灯（0x470 bit7）、
 冷却液温度（0x288 bit8×0.75−48）、油量（0x320 bit16）、车外温度（0x420 bit16×0.5−50）、
 驾驶员门开（0x320 bit0）、机油压力位（0x320 bit2）。字段定义与单测见该文件和 `ExtraSignalsTest.kt`。
+
+
+> 2027-01-02 修复：第一版固件在 WiFi.begin() 后 BLEDevice::init 时 `coex_core_enable` abort 重启循环（因为 `WiFi.setSleep(false)` 设了 WIFI_PS_NONE，见 esp-idf #9595）。已去掉 setSleep(false)，并把 BLE 初始化放到 WiFi.begin 之前，重新编译烧录后启动正常（BLE 广告+连接、CAN 初始化 OK；WiFi STA 仍等手机热点开启）。

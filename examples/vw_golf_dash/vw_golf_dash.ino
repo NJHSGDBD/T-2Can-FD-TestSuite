@@ -579,11 +579,12 @@ void setup()
 
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
-    WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
-    WiFi.begin(WIFI_SSID, WIFI_PASS);
-
+    // BLE before WiFi: if WiFi modem sleep is disabled (setSleep(false)) and then
+    // the BT controller is enabled, coex_core_enable aborts (esp-idf #9595).
+    // So: no setSleep(false) here, and bring up BLE first.
     dashBleBegin();
+    WiFi.begin(WIFI_SSID, WIFI_PASS);
     initCanAListenOnly();
 }
 
