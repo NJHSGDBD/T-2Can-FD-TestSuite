@@ -1,34 +1,27 @@
 /*
- * T-2Can-FD V1.0 - VW PQ35 (2011 Cross Golf) dashboard link + full capture
+ * T-2Can-FD V1.0 - VW PQ35 (2011 Cross Golf) WiFi-only dashboard + full capture
  *
  * CAN1 / MCP2518FD: Classic CAN 2.0B, 500 kbit/s, CAN_LISTEN_ONLY_MODE.
  * Nothing in this sketch transmits a CAN frame or ACKs the bus.
  *
- * Three outputs, all fed from the same CAN A receive loop:
+ * BLE is not used (removed 2027-01-02).  The Android app connects over WiFi only.
  *
- *  1. BLE   "T2CAN-VW" ffe0 / ffe1, one 8-byte notify packet every 50 ms
- *           (same layout as the old dash_ble.h: speed x100, rpm /0.25,
- *            flags: bit0 left, bit1 right, bit2 hazard, bit3 valid, byte5 seq).
- *           Turn signals now come from 0x531 Blink_Status (bit8/bit9), the
- *           source verified on this car on 2027-01-02.  The old 0x390 / 0x320
- *           blinker bits never move on this car.
- *
- *  2. WiFi STA to the phone hotspot ("Xiaomi 14" / "njhsgdbd" by default).
- *     Every second the board broadcasts a UDP beacon on port 33333:
- *         T2CAN-VW;ip=<ip>;port=3333;fw=2\n
- *     so the Android app can find it without a fixed IP.
- *
- *  3. TCP port 3333 - full raw frame stream.
+ *  WiFi STA -> phone hotspot ("Xiaomi 14" / "njhsgdbd"):
+ *   - every second a UDP beacon on port 33333:
+ *         T2CAN-VW;ip=<ip>;port=3333;fw=3\n
+ *   - TCP port 3333: the full raw frame stream (dashboard AND recording use it).
  *     App connects, immediately sends 4 bytes little-endian `sinceSeq`:
  *         0        -> stream starts at the next received frame
  *         other    -> replay ring from sinceSeq+1 if still in the ring,
  *                     then follow live (lets the app fill a reconnect gap)
- *     The board answers with batches:
+ *     Batches:
  *         header 8 bytes: 'V','C', version=1, type=1, count (u16 LE), reserved
  *         then count x 24-byte CapturedFrame records:
  *             u32 seq, u32 time_ms, u32 id, u8 len, u8 flags, u8 data[8], pad[2]
  *             (flags: bit0 extended, bit1 RTR; little endian)
  *         count = 0 is a heartbeat (sent once a second when the bus is quiet).
+ *     The app decodes speed (0x320), rpm (0x280) and turn signals (0x531)
+ *     itself from the raw frames.
  *
  * The PSRAM ring (200 000 frames by default, falls back to smaller sizes)
  * is always being written.  At the captured rate of ~835 frames/s it holds
@@ -39,10 +32,6 @@
 #include <SPI.h>
 #include <WiFi.h>
 #include <WiFiUdp.h>
-#include <BLEDevice.h>
-#include <BLEServer.h>
-#include <BLEUtils.h>
-#include <BLE2902.h>
 #include <esp_heap_caps.h>
 #include <string.h>
 
@@ -58,7 +47,6 @@ static const char *WIFI_PASS = "njhsgdbd";
 
 static const uint16_t UDP_BEACON_PORT = 33333;
 static const uint16_t TCP_STREAM_PORT = 3333;
-static const uint32_t BLE_PERIOD_MS = 50;
 static const uint16_t RX_BUDGET_PER_LOOP = 64;
 static const uint32_t STREAM_BATCH_MAX = 48;
 static const uint32_t STREAM_BATCH_WAIT_MS = 30;
@@ -128,43 +116,6 @@ static bool allocRing()
     return g_ring != nullptr;
 }
 
-// --------------------------------------------------------- dashboard decode
-
-static uint16_t g_speed_raw = 0;  // 0.01 km/h per count
-static uint16_t g_rpm_raw = 0;    // 0.25 rpm per count
-static bool g_turn_left = false;
-static bool g_turn_right = false;
-static bool g_seen_speed = false;
-static bool g_seen_rpm = false;
-static uint32_t g_last_speed_ms = 0;
-static uint32_t g_last_rpm_ms = 0;
-
-static void decodeForDashboard(uint32_t id, const uint8_t *data, uint8_t len, uint32_t now)
-{
-    if (id == 0x320 && len >= 5)
-    {
-        // Kombi_1 Geschwindigkeit__Kombi_1_ : bit 25, 15 bit Intel, x0.01 km/h
-        uint32_t v = (uint32_t)data[3] | ((uint32_t)data[4] << 8);
-        g_speed_raw = (uint16_t)((((uint32_t)data[3] >> 1) | ((uint32_t)data[4] << 7)) & 0x7FFF);
-        (void)v;
-        g_seen_speed = true;
-        g_last_speed_ms = now;
-    }
-    else if (id == 0x280 && len >= 4)
-    {
-        // Motor_1 Motordrehzahl : bit 16, 16 bit Intel, x0.25 rpm
-        g_rpm_raw = (uint16_t)((uint32_t)data[2] | ((uint32_t)data[3] << 8));
-        g_seen_rpm = true;
-        g_last_rpm_ms = now;
-    }
-    else if (id == 0x531 && len >= 2)
-    {
-        // Blink_Status: byte1 bit0 = left on-phase, bit1 = right on-phase
-        g_turn_left = (data[1] & 0x01) != 0;
-        g_turn_right = (data[1] & 0x02) != 0;
-    }
-}
-
 static void recordFrame(uint32_t id, uint8_t len, bool extended, bool rtr, const uint8_t *data)
 {
     if (!g_ring || g_ring_cap == 0)
@@ -186,11 +137,6 @@ static void recordFrame(uint32_t id, uint8_t len, bool extended, bool rtr, const
 
     ++g_total_frames;
     g_last_rx_ms = now;
-
-    if (!extended)
-    {
-        decodeForDashboard(id, f.data, f.len, now);
-    }
 
     g_ring_head = (g_ring_head + 1) % g_ring_cap;
     if (g_ring_count < g_ring_cap)
@@ -250,98 +196,6 @@ static bool initCanAListenOnly()
     return g_can_ready;
 }
 
-// ----------------------------------------------------------------------- BLE
-
-static const char *DASH_BLE_NAME = "T2CAN-VW";
-static const char *DASH_SERVICE_UUID = "0000ffe0-0000-1000-8000-00805f9b34fb";
-static const char *DASH_DATA_UUID = "0000ffe1-0000-1000-8000-00805f9b34fb";
-
-static volatile bool g_ble_connected = false;
-static BLECharacteristic *g_ble_data = nullptr;
-static uint8_t g_ble_seq = 0;
-
-class DashBleServerCallbacks : public BLEServerCallbacks
-{
-public:
-    void onConnect(BLEServer *server) override
-    {
-        (void)server;
-        g_ble_connected = true;
-        Serial.println("#BLE connected");
-    }
-    void onDisconnect(BLEServer *server) override
-    {
-        (void)server;
-        g_ble_connected = false;
-        Serial.println("#BLE disconnected");
-        BLEDevice::startAdvertising();
-    }
-};
-
-static bool dashBleBegin()
-{
-    BLEDevice::init(DASH_BLE_NAME);
-    BLEServer *server = BLEDevice::createServer();
-    server->setCallbacks(new DashBleServerCallbacks());
-    BLEService *service = server->createService(DASH_SERVICE_UUID);
-    g_ble_data = service->createCharacteristic(
-        DASH_DATA_UUID,
-        BLECharacteristic::PROPERTY_READ | BLECharacteristic::PROPERTY_NOTIFY);
-    g_ble_data->addDescriptor(new BLE2902());
-    service->start();
-
-    BLEAdvertising *adv = BLEDevice::getAdvertising();
-    adv->addServiceUUID(DASH_SERVICE_UUID);
-    adv->setScanResponse(true);
-    adv->setMinPreferred(0x06);
-    adv->setMaxPreferred(0x12);
-    BLEDevice::startAdvertising();
-    Serial.printf("#BLE advertising as %s, 20 Hz notify\n", DASH_BLE_NAME);
-    return true;
-}
-
-static void dashBleNotify(const uint8_t *data, size_t len)
-{
-    if (!g_ble_connected || g_ble_data == nullptr)
-    {
-        return;
-    }
-    g_ble_data->setValue(const_cast<uint8_t *>(data), len);
-    g_ble_data->notify();
-}
-
-static void bleTick()
-{
-    static uint32_t last = 0;
-    const uint32_t now = millis();
-    if (now - last < BLE_PERIOD_MS)
-    {
-        return;
-    }
-    last = now;
-
-    const bool valid = g_seen_speed && g_seen_rpm &&
-                       (uint32_t)(now - g_last_speed_ms) < 2000u &&
-                       (uint32_t)(now - g_last_rpm_ms) < 2000u;
-
-    uint8_t flags = 0;
-    if (g_turn_left) flags |= 0x01;
-    if (g_turn_right) flags |= 0x02;
-    // bit2 = hazard: not identified in this car's capture yet, stays 0
-    if (valid) flags |= 0x08;
-
-    uint8_t pkt[8];
-    pkt[0] = (uint8_t)(g_speed_raw & 0xFF);
-    pkt[1] = (uint8_t)(g_speed_raw >> 8);
-    pkt[2] = (uint8_t)(g_rpm_raw & 0xFF);
-    pkt[3] = (uint8_t)(g_rpm_raw >> 8);
-    pkt[4] = flags;
-    pkt[5] = g_ble_seq++;
-    pkt[6] = 0;
-    pkt[7] = 0;
-    dashBleNotify(pkt, sizeof(pkt));
-}
-
 // --------------------------------------------------------- WiFi STA + beacon
 
 static WiFiUDP g_udp;
@@ -395,7 +249,7 @@ static void beaconTick()
     g_last_beacon_ms = now;
 
     char msg[96];
-    snprintf(msg, sizeof(msg), "T2CAN-VW;ip=%s;port=%u;fw=2\n",
+    snprintf(msg, sizeof(msg), "T2CAN-VW;ip=%s;port=%u;fw=3\n",
              WiFi.localIP().toString().c_str(), (unsigned)TCP_STREAM_PORT);
 
     g_udp.beginPacket(IPAddress(255, 255, 255, 255), UDP_BEACON_PORT);
@@ -579,11 +433,8 @@ void setup()
 
     WiFi.persistent(false);
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
     WiFi.setAutoReconnect(true);
-    // BLE before WiFi: if WiFi modem sleep is disabled (setSleep(false)) and then
-    // the BT controller is enabled, coex_core_enable aborts (esp-idf #9595).
-    // So: no setSleep(false) here, and bring up BLE first.
-    dashBleBegin();
     WiFi.begin(WIFI_SSID, WIFI_PASS);
     initCanAListenOnly();
 }
@@ -597,6 +448,5 @@ void loop()
         beaconTick();
         tcpService();
     }
-    bleTick();
     delay(1);
 }
