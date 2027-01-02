@@ -1,0 +1,19 @@
+# 构建产物
+build/
+app/build/
+
+# 本机环境（含沙箱用的用户目录）
+.gradle/
+.gradle-home/
+.android-home/
+local.properties
+
+# 调试签名（各机不同）
+debug.keystore
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+.kotlin/
+build.log
