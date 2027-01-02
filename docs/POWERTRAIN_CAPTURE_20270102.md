@@ -224,15 +224,35 @@ DLC、帧数、中位周期取自本次抓包；周期受 §1 的 1.8 s 断流�
 `Turn_Signal_Left_Alt`(bit16) / `Turn_Signal_Right_Alt`(bit17)
 + `CM_` 注释（含 0x320 旧 Blinker 位失效的提醒）和 `VAL_` 0/1 取值表。
 
-用法（python-can / cantools）：
+用法（cantools）：
 
 ```python
 import cantools
-db = cantools.database.load_file("dbc/vw_cross_golf_pq35_2011.dbc")
+db = cantools.database.load_file("dbc/vw_cross_golf_pq35_2011.dbc", strict=False)
 msg = db.get_message_by_frame_id(0x531)
 print(msg.decode(bytes.fromhex("00117160")))
-# {'Turn_Signal_Left': 1, 'Turn_Signal_Right': 0, 'Blink_Phase': 1, ...}
+# {'Turn_Signal_Left': 'on', 'Turn_Signal_Right': 'off', 'Blink_Phase': 'on', ...}
 ```
+
+> cantools 46.0.0 验证：`strict=False` 加载 87 条消息，19 个已观测 ID（18 个基础 + 0x531）全部可 decode。
+> `strict=True` 会因基础 vw_pq.dbc 自带的信号重叠（Slave_1 / PSG_1 / Gate_Komf_1 / Fahrwerk_1，
+> 均为本车未观测到的消息）报错，与 0x531 无关。
+
+### 5.1 按实测修正的 DLC
+
+基础 DBC 有 5 条已观测消息的 DLC 和实车不符（实车帧带 8 字节填充；不改 cantools decode 会报
+`Wrong data size`）：
+
+| ID | 消息 | 基础 DLC | 实测 DLC |
+|----|------|---:|---:|
+| 0x3D0 | Lenkhilfe_1 | 2 | 6 |
+| 0x5D0 | Systeminfo_1 | 6 | 8 |
+| 0x470 | BSG_Kombi | 5 | 8 |
+| 0x2A0 | Bremse_4 | 3 | 8 |
+| 0x550 | Airbag_2 | 2 | 8 |
+
+已在本车 DBC 中改掉（每条加了一条 `CM_` 注释）。修正后 cantools 对 18 个基础已知 ID 全部
+`decode` 成功（此前 0x3D0 因 DLC 不符解不了）。
 
 ## 6. 复现
 

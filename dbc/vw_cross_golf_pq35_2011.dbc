@@ -133,7 +133,7 @@ BO_ 1496 Verbauliste_1: 8 XXX
  SG_ Getriebesteuergeraet : 1|1@1+ (1,0) [0|0] "" XXX
  SG_ Motorsteuergeraet : 0|1@1+ (1,0) [0|0] "" XXX
 
-BO_ 1488 Systeminfo_1: 6 XXX
+BO_ 1488 Systeminfo_1: 8 XXX
  SG_ CAN_Stand_4_1_Antrieb_Daten_Hau : 44|4@1+ (1,0) [0|15] "" XXX
  SG_ CAN_Stand_4_1_Antrieb_Daten_Neb : 40|4@1+ (1,0) [0|15] "" XXX
  SG_ CAN_Stand_4_1_Komfort_Daten_Hau : 36|4@1+ (1,0) [0|15] "" XXX
@@ -541,7 +541,7 @@ BO_ 1502 Lenkhilfe_Fehler: 7 XXX
  SG_ Spannung_Kl_30_zu_gro__sp_ : 1|1@1+ (1,0) [0|0] "" XXX
  SG_ Spannung_Kl_30_zu_gro_ : 0|1@1+ (1,0) [0|0] "" XXX
 
-BO_ 976 Lenkhilfe_1: 2 XXX
+BO_ 976 Lenkhilfe_1: 6 XXX
  SG_ LH1_Lastinfo : 0|7@1+ (1,0) [0|127] "A" XXX
  SG_ LH1_Fehler_LI : 7|1@1+ (1,0) [0|1] "" XXX
  SG_ LH1_Sicherheitslamp : 8|1@1+ (1,0) [0|1] "" XXX
@@ -878,7 +878,7 @@ BO_ 1392 BSG_Last: 4 XXX
  SG_ ZAS_Klemme_15 : 1|1@1+ (1,0) [0|0] "" XXX
  SG_ ZAS_Klemme_S : 0|1@1+ (1,0) [0|0] "" XXX
 
-BO_ 1136 BSG_Kombi: 5 XXX
+BO_ 1136 BSG_Kombi: 8 XXX
  SG_ Frei_BSG_Kombi_1_3 : 36|4@1+ (1,0) [0|0] "" XXX
  SG_ Ruecksitzlehne_HR_verr__4_1 : 35|1@1+ (1,0) [0|0] "" XXX
  SG_ Ruecksitzlehne_HL_verr__4_1 : 34|1@1+ (1,0) [0|0] "" XXX
@@ -941,7 +941,7 @@ BO_ 1192 Bremse_5: 8 XXX
  SG_ BR5_AWV2_Bremsruck : 46|1@1+ (1,0) [0|1] "" XXX
  SG_ BR5_AWV2_Fehler : 47|1@1+ (1,0) [0|1] "" XXX
 
-BO_ 672 Bremse_4: 3 XXX
+BO_ 672 Bremse_4: 8 XXX
  SG_ Frei_Bremse_4_1 : 17|7@1+ (1,0) [0|0] "" XXX
  SG_ Einheit_Kupplungssteifigkeit : 16|1@1+ (1,0) [0|0] "" XXX
  SG_ ABS_Vorgabewert_hinten_Kupplung : 8|8@1+ (0.7874,0) [0|100] "%" XXX
@@ -1042,7 +1042,7 @@ BO_ 704 Allrad_1: 5 XXX
  SG_ Ubertemperaturschutz__Allrad_1_ : 1|1@1+ (1,0) [0|0] "" XXX
  SG_ Fehler_Allrad_Kupplung : 0|1@1+ (1,0) [0|0] "" XXX
 
-BO_ 1360 Airbag_2: 2 XXX
+BO_ 1360 Airbag_2: 8 XXX
  SG_ OOP_Beifahrer : 14|2@1+ (1,0) [0|0] "" XXX
  SG_ OOP_Fahrer : 12|2@1+ (1,0) [0|0] "" XXX
  SG_ Belegungserkennung_hinten_mitte : 11|1@1+ (1,0) [0|0] "" XXX
@@ -1983,3 +1983,9 @@ VAL_ 1329 Turn_Signal_Right 0 "off" 1 "on" ;
 VAL_ 1329 Blink_Phase 0 "off" 1 "on" ;
 VAL_ 1329 Turn_Signal_Left_Alt 0 "off" 1 "on" ;
 VAL_ 1329 Turn_Signal_Right_Alt 0 "off" 1 "on" ;
+
+CM_ BO_ 976 "DLC corrected 2 -> 6 (car-specific, 2027-01-02 capture): every 0x3D0 frame observed is 6 bytes and the signal definitions extend to byte 5.";
+CM_ BO_ 1488 "DLC corrected 6 -> 8 (car-specific, 2027-01-02 capture): all observed 0x5D0 frames are 8 bytes (padded).";
+CM_ BO_ 1136 "DLC corrected 5 -> 8 (car-specific, 2027-01-02 capture): all observed 0x470 frames are 8 bytes (padded).";
+CM_ BO_ 672 "DLC corrected 3 -> 8 (car-specific, 2027-01-02 capture): all observed 0x2A0 frames are 8 bytes (padded).";
+CM_ BO_ 1360 "DLC corrected 2 -> 8 (car-specific, 2027-01-02 capture): all observed 0x550 frames are 8 bytes (padded).";

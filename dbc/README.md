@@ -28,11 +28,11 @@
 
 ```python
 import cantools
-db = cantools.database.load_file("dbc/vw_cross_golf_pq35_2011.dbc")
+db = cantools.database.load_file("dbc/vw_cross_golf_pq35_2011.dbc", strict=False)
 msg = db.get_message_by_frame_id(0x531)
 print(msg.decode(bytes.fromhex("00117160")))
-# {'Turn_Signal_Left': 1, 'Turn_Signal_Right': 0, 'Blink_Phase': 1,
-#  'Turn_Signal_Left_Alt': 1, 'Turn_Signal_Right_Alt': 0}
+# {'Turn_Signal_Left': 'on', 'Turn_Signal_Right': 'off', 'Blink_Phase': 'on',
+#  'Turn_Signal_Left_Alt': 'on', 'Turn_Signal_Right_Alt': 'off'}
 ```
 
 没有 cantools 时也可以直接按位取：
@@ -55,10 +55,19 @@ def turn_state(data: bytes) -> str:
   个别信号解出的值超出物理范围（如 `BR1_Rad_kmh` 最大 327 km/h）。本次抓包中
   RPM（`0x280 Motordrehzahl`）、水温（`0x288 MO2_Kuehlm_T`）、油箱（`0x320 Tankinhalt`）
   等与实车相符。**未实车验证的信号不要直接用于车辆逻辑。**
-- 基础 DBC 本身有历史遗留问题：如 `Lenkhilfe_1` (0x3D0) 声明 DLC=2 却有 bit 32+ 的信号、
-  一些 `CHECKSUM`/`COUNTER` 信号重名。我们只追加了 0x531 定义，没有改动基础内容。
+- 基础 DBC 有历史遗留问题：`Slave_1` / `PSG_1` / `Gate_Komf_1` / `Fahrwerk_1` 存在信号重叠、
+  一些 `CHECKSUM`/`COUNTER` 信号重名。**cantools 请用 `strict=False` 加载**
+  （`cantools.database.load_file("...dbc", strict=False)`）——`strict=True` 会被这些基础问题挡住。
+- 已按 2027-01-02 实测修正 5 条消息的 DLC（基础 DLC 与实际抓包帧长不符，不改 cantools decode 会报
+  `Wrong data size`）：0x3D0 Lenkhilfe_1 2→6、0x5D0 Systeminfo_1 6→8、0x470 BSG_Kombi 5→8、
+  0x2A0 Bremse_4 3→8、0x550 Airbag_2 2→8。每条已加 `CM_` 注释。
 - 抓包中 67 个 ID 只有 18 个能在基础 DBC 里找到；其余 49 个（含 0x531）尚未识别。
 - 未在 DBC 中写 `BA_` 周期属性；周期统计见分析文档的 ID 表。
+
+## 验证
+
+`cantools 46.0.0`（`strict=False`）：加载 87 条消息；19 个已观测 ID（18 个基础 + 0x531）全部 decode 成功；
+0x531 的真实 1,233 帧解出 37 帧亮左 / 40 帧亮右（其余为灭相位）。
 
 ## 来源
 
