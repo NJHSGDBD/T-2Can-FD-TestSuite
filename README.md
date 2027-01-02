@@ -14,6 +14,9 @@
 | [VW PQ35 被动监听固件](firmware/T-2Can-Fd_vw_pq35_sniffer_20261223_merged_0x0.bin) | CAN1（MCP2518FD）以 `LISTEN_ONLY`、经典 CAN 500 kbps 接收；手机网页显示报文 |
 | [VW PQ35 OBD 诊断探测固件（信道13）](firmware/T-2Can-Fd_vw_pq35_obd_probe_ch13_20261223_merged_0x0.bin) | 被动监听 + **手动启用**的 OBD-II Mode 01 只读探测；热点改到干净的信道 13，默认 `LISTEN_ONLY` |
 | [舒适 CAN 全量抓帧固件](firmware/T-2Can-Fd_vw_comfort_capture_20261229_merged_0x0.bin) | CAN1/A 100 kbps `LISTEN_ONLY`；PSRAM 带时间戳全量环形抓帧 + 开始/停止/标记；手机网页下载 CSV（先抓后解） |
+| [VW PQ35 被动监听固件（PSRAM 抓帧+标记版）](firmware/T-2Can-Fd_vw_pq35_sniffer_marks_20270102_merged_0x0.bin) | CAN1/A 500 kbps `LISTEN_ONLY`；PSRAM 200000 帧全量抓帧 + 16 个预设标记按钮 + 网页下载 `/capture.csv` |
+| [本车 DBC（2011 Cross Golf PQ35）](dbc/vw_cross_golf_pq35_2011.dbc) | opendbc `vw_pq.dbc` + 新增 `0x531 Blink_Status`（bit8 左转向 / bit9 右转向 / bit12 闪亮相位） |
+| [动力 CAN 抓包分析 2027-01-02](docs/POWERTRAIN_CAPTURE_20270102.md) | 66,706 帧 / 67 个 ID / 80 s；0x531 转向灯位定义、时序与全量 ID 统计表 |
 | [舒适 CAN 抓帧源码](examples/vw_comfort_capture/vw_comfort_capture.ino) | 抓帧固件源码；`pio_comfort_capture.ini` 构建 |
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |
@@ -117,6 +120,7 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 - **只用 CAN1 / CAN A（MCP2518FD）**：Classic CAN 2.0B、500 kbps、40 MHz 晶振。
 - 控制器工作在 `CAN_LISTEN_ONLY_MODE`（回读 `mode=3`）；不会发 ACK、不会主动发帧、不会发错误帧。CAN2 不初始化。
 - 接受所有标准 11 位/扩展 29 位经典 CAN 帧，不做 ID 过滤；页面显示最近 300 帧的 `ID / DLC / DATA`，带时间戳，并支持暂停刷新、清空、保存当前列表 CSV。
+- **2027-01-02 版**（`T-2Can-Fd_vw_pq35_sniffer_marks_20270102_merged_0x0.bin`）：新增 PSRAM 200000 帧全量抓帧（`开始抓帧` / `停止抓帧`）、16 个预设标记按钮（`左转向` … `松手刹`）、`/capture.csv` 全量导出（帧+标记按时间合并）；实时预览仍为最近 300 帧；`/api/status` 增加 capturing/capTotal/capCount/capCapacity/capOverwritten/markers 等字段，`/api/clear` 同时清空抓帧缓冲与标记。用这一版抓到了转向灯信号 `0x531`（见下）。
 - 热点：`T2CAN-<MAC后4位>`（本板 `T2CAN-580C`），密码 `12345678`，页面：<http://192.168.4.1/>。USB 串口 115200 也有启动日志。
 - 接车目标：2011 Cross Golf 是 PQ35 平台，动力 CAN 通常为 **500 kbps 经典 CAN**。OBD 的 6/14 脚先到网关，可能看不到完整动力 CAN 广播；若一直 0 帧，需要考虑在 J533 网关连接器/动力 CAN 分支处取线。接前确认板载 120Ω 终端是否要断开（车辆总线本身已有两端终端）。
 
@@ -150,12 +154,33 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 
 诊断轮询是有源操作（会发请求且会 ACK），只能在**停车、拉手刹**时使用；不要把它接到未知网络。固件不含任何车辆控制代码。
 
+## 5. 本车 DBC 与动力 CAN 抓包（2027-01-02）
+
+文件：
+- [dbc/vw_cross_golf_pq35_2011.dbc](dbc/vw_cross_golf_pq35_2011.dbc)
+- [dbc/README.md](dbc/README.md)
+- [docs/POWERTRAIN_CAPTURE_20270102.md](docs/POWERTRAIN_CAPTURE_20270102.md)
+- [captures/20270102_powertrain_capture.csv](captures/20270102_powertrain_capture.csv)
+- [tools/powertrain_capture_stats.py](tools/powertrain_capture_stats.py)
+
+在 opendbc `vw_pq.dbc`（86 条消息）的基础上：
+
+- 新增 `BO_ 1329 Blink_Status: 4 XXX`：`Turn_Signal_Left` bit8 / `Turn_Signal_Right` bit9 /
+  `Blink_Phase` bit12 / `Turn_Signal_Left_Alt` bit16 / `Turn_Signal_Right_Alt` bit17，并加 `CM_` / `VAL_`。
+  实测 0x531 = 4 字节、50 ms 周期；转向灯 ≈400 ms 亮 / ≈400 ms 灭（周期 ≈800 ms）。
+  基础 DBC 里 0x320 `Kombi_1` 的 `Blinker_links_4_1` / `Blinker_rechts_4_1` 这台车全程为 0
+  （已加 `CM_` 注释提醒改用 0x531）。App 侧需锁存约 1 s 才能得到稳定箭头。
+- 抓包 66,706 帧 / 67 个 ID / ≈80 s：18 个 ID 在基础 DBC 中有定义，49 个尚未识别（统计表见文档）。
+  车辆停在原地（点火 ON、t≈101 s 起动、车速 0）；只做了转向灯等静态动作。
+- 复现：`python tools/powertrain_capture_stats.py captures/20270102_powertrain_capture.csv`。
+
 ## 目录
 
 ```text
 ├─ boards/                                  PlatformIO 板级定义
 ├─ docs/TEST_RESULTS.md                     实测记录（含 CAN B 根因定位）
 ├─ docs/CANB_BENCH_VERIFICATION.md          CAN B 无端接台架验证方案
+├─ docs/POWERTRAIN_CAPTURE_20270102.md     动力 CAN 抓包分析（0x531 转向灯）
 ├─ docs/logs/                               原始串口日志（.txt）
 ├─ examples/
 │  ├─ original_test_http/                   已修复的 FD 网页控制中心
@@ -165,6 +190,9 @@ CAN B 的独立分速率结果（`fd_selftest_b.ino`，完全不初始化 CAN A�
 │  ├─ fd_bench_health/                      CAN B 台架健康检查
 │  ├─ vw_golf_sniffer/                      VW PQ35 被动监听 + 手机网页
 │  └─ vw_golf_obd_probe/                    被动监听 + 手动启用 OBD 诊断探测
+├─ dbc/                                     本车 DBC（vw_cross_golf_pq35_2011.dbc）
+├─ captures/                                2027-01-02 动力 CAN 抓包 CSV
+├─ tools/                                   抓包分析脚本
 ├─ firmware/                                可直接烧录的合并镜像（地址 0x0）
 ├─ libraries/                               构建所需的上游库
 ├─ patches/original_test_http_fd_fix.patch  网页测试固件修复补丁

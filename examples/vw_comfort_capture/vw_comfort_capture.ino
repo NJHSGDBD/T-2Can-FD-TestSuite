@@ -238,8 +238,8 @@ input{background:#0b1218;border:1px solid #405b70;color:#e8eef2;border-radius:7p
 <div class="muted" id="hint" style="margin-top:8px"></div>
 </div>
 <div><button id="start">开始抓帧</button><button id="stop">停止抓帧</button><button id="csv">下载全量 CSV</button></div>
-<div style="margin:8px 0"><input id="mlabel" placeholder="标记文字 如:左前门开"><button id="mark">打标记</button></div>
-<div class="muted" style="margin:8px 0">先点开始，再做动作（开门/按AC/拨拨杆…），动作时点打标记；结束点停止并下载 CSV。<b class="warn">PSRAM 断电即失，务必先下载再断电。</b>网页只读，不会发送任何 CAN 帧。</div>
+<div style="margin:8px 0;display:flex;flex-wrap:wrap;gap:6px" id="markbtns"></div>
+<div class="muted" style="margin:8px 0">先点开始，再做动作，同时点对应按钮打标记；结束点停止并下载 CSV。<b class="warn">PSRAM 断电即失，务必先下载再断电。</b>网页只读，不会发送任何 CAN 帧。</div>
 <div id="frames"><div class="empty">等待 CAN1 报文…</div></div>
 <p class="muted">2011 Cross Golf (Golf Plus/PQ35) 舒适 CAN 抓帧固件。无车辆控制功能。请勿驾驶时操作。</p>
 </main>
@@ -271,7 +271,10 @@ const refresh=async()=>{try{
 }catch(e){$('canstate').textContent='连接断开，重试中…';$('canstate').className='bad';}};
 $('start').onclick=async()=>{await fetch('/api/capture/start',{method:'POST'});refresh();};
 $('stop').onclick=async()=>{await fetch('/api/capture/stop',{method:'POST'});refresh();};
-$('mark').onclick=async()=>{const l=$('mlabel').value||('mark'+Date.now()%100000);await fetch('/api/mark?label='+encodeURIComponent(l),{method:'POST'});$('mlabel').value='';refresh();};
+const LABELS=['左转向','右转向','双闪','左前门','右前门','左后门','右后门','后备箱','AC开','AC关','大灯','远光','雾灯','刹车','解锁','上锁'];
+const mk$=document.getElementById('markbtns');
+LABELS.forEach(l=>{const b=document.createElement('button');b.textContent=l;b.style.cssText='padding:8px 10px;font-size:13px';
+ b.onclick=async()=>{b.disabled=true;await fetch('/api/mark?label='+encodeURIComponent(l),{method:'POST'});b.disabled=false;refresh();};mk$.appendChild(b);});
 $('csv').onclick=()=>{location.href='/capture.csv';};
 refresh();setInterval(refresh,700);
 </script></body></html>)HTML"));
