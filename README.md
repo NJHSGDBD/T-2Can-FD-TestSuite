@@ -17,6 +17,7 @@
 | [VW PQ35 被动监听固件（PSRAM 抓帧+标记版）](firmware/T-2Can-Fd_vw_pq35_sniffer_marks_20270102_merged_0x0.bin) | CAN1/A 500 kbps `LISTEN_ONLY`；PSRAM 200000 帧全量抓帧 + 16 个预设标记按钮 + 网页下载 `/capture.csv` |
 | [本车 DBC（2011 Cross Golf PQ35）](dbc/vw_cross_golf_pq35_2011.dbc) | opendbc `vw_pq.dbc` + 新增 `0x531 Blink_Status`（bit8 左转向 / bit9 右转向 / bit12 闪亮相位） |
 | [动力 CAN 抓包分析 2027-01-02](docs/POWERTRAIN_CAPTURE_20270102.md) | 66,706 帧 / 67 个 ID / 80 s；0x531 转向灯位定义、时序与全量 ID 统计表 |
+| [抓包自然语言版时间线](docs/POWERTRAIN_CAPTURE_20270102_STORY.md) | 把 80 秒抓包写成时间线：钥匙 ON → 左/右转向灯 → 踩刹车 → 起动 → 怠速 |
 | [舒适 CAN 抓帧源码](examples/vw_comfort_capture/vw_comfort_capture.ino) | 抓帧固件源码；`pio_comfort_capture.ini` 构建 |
 | [官方原版（回滚用）](firmware/T-2Can-Fd_V1.0_original_test_http_202611271500.bin) | 未修改的上游 FD 网页测试固件，从 `0x0` 烧录 |
 | [原始 C++ 测试程序](examples/fd_selftest/fd_selftest.ino) | `fd_selftest` 是上面自检固件的源码 |

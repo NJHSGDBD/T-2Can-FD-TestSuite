@@ -5,6 +5,8 @@
 固件：`examples/vw_golf_sniffer`（PSRAM 200000 帧全量抓帧 + 16 个标记按钮 + `/capture.csv`）
 原始数据：`captures/20270102_powertrain_capture.csv`（原文件名 `vw_pq35_powertrain_capture.csv`）
 
+> 想要「人话版」直接看 [POWERTRAIN_CAPTURE_20270102_STORY.md](POWERTRAIN_CAPTURE_20270102_STORY.md)（抓包时间线叙事）。
+
 ## 1. 抓包概况
 
 | 项 | 值 |
